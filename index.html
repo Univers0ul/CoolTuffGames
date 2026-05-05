@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcadeNet — Private Game Browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #08080f;
+    --bg2: #0d0d1a;
+    --bg3: #13132b;
+    --bg4: #1a1a3a;
+    --border: #2a2a5a;
+    --border2: #3a3a7a;
+    --text: #e0e0ff;
+    --text2: #9090c0;
+    --text3: #5050a0;
+    --accent: #7c6cfc;
+    --accent2: #9c8cff;
+    --pink: #fc6cad;
+    --green: #3cffaa;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 3px;
+    white-space: nowrap;
+    text-shadow: 0 0 20px rgba(124,108,252,0.4);
+  }
+  .logo span { color: var(--pink); }
+
+  .nav-controls {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .nav-btn {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 15px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { color: var(--accent2); background: var(--bg3); border-color: var(--border); }
+  .nav-btn:active { transform: scale(0.93); }
+
+  .url-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 5px 14px;
+    min-width: 0;
+    transition: border-color 0.2s;
+  }
+  .url-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124,108,252,0.15); }
+
+  .lock-icon { color: var(--green); font-size: 12px; flex-shrink: 0; }
+
+  #url-bar {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    min-width: 0;
+  }
+  #url-bar::placeholder { color: var(--text3); }
+
+  .go-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 5px 16px;
+    border-radius: 14px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .go-btn:hover { background: var(--accent2); transform: translateY(-1px); }
+  .go-btn:active { transform: translateY(0) scale(0.97); }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    background: var(--bg);
+    padding: 6px 10px 0;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    color: var(--text3);
+    transition: all 0.15s;
+    user-select: none;
+    position: relative;
+    bottom: -1px;
+    max-width: 180px;
+    min-width: 80px;
+  }
+  .tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .tab.active {
+    background: var(--bg2);
+    color: var(--text);
+    border-color: var(--border);
+    border-bottom-color: var(--bg2);
+    z-index: 1;
+  }
+  .tab:hover:not(.active) { background: var(--bg4); color: var(--text2); }
+
+  .tab-close {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 1px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .tab-close:hover { color: var(--pink); background: rgba(252,108,173,0.1); }
+
+  .new-tab-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    color: var(--text3);
+    cursor: pointer;
+    padding: 6px 12px;
+    font-size: 16px;
+    line-height: 1;
+    bottom: -1px;
+    position: relative;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .new-tab-btn:hover { color: var(--accent); background: var(--bg3); }
+
+  /* ── BROWSER BODY ── */
+  .browser-body {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg2);
+  }
+
+  .view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+  }
+  .view.active { display: flex; }
+
+  .view iframe {
+    flex: 1;
+    border: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ── HOME SCREEN ── */
+  .home-screen {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    background: var(--bg2);
+  }
+  .home-screen::-webkit-scrollbar { width: 6px; }
+  .home-screen::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .home-inner {
+    padding: 28px 28px 48px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .hero {
+    text-align: center;
+    padding: 32px 0 40px;
+    position: relative;
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 6px;
+    text-shadow: 0 0 40px rgba(124,108,252,0.5);
+    margin-bottom: 6px;
+  }
+  .hero-title span { color: var(--pink); }
+  .hero-sub {
+    font-size: 12px;
+    color: var(--text3);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  .search-home {
+    display: flex;
+    gap: 10px;
+    max-width: 600px;
+    margin: 28px auto 0;
+  }
+  .search-home input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 11px 20px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-home input:focus { border-color: var(--accent); }
+  .search-home button {
+    background: var(--accent);
+    border: none;
+    border-radius: 24px;
+    padding: 11px 24px;
+    color: white;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .search-home button:hover { background: var(--accent2); }
+
+  .quick-sites {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 20px 0 36px;
+  }
+  .quick-chip {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 6px 16px;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.2s;
+  }
+  .quick-chip:hover { border-color: var(--accent); color: var(--accent2); background: var(--bg4); transform: translateY(-1px); }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .section-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 36px;
+  }
+
+  .game-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .game-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(124,108,252,0.08) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .game-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(124,108,252,0.15); }
+  .game-card:hover::before { opacity: 1; }
+  .game-card:active { transform: translateY(-1px); }
+
+  .game-icon { font-size: 32px; margin-bottom: 10px; display: block; line-height: 1; }
+  .game-name { font-size: 11px; color: var(--text); font-weight: bold; margin-bottom: 4px; line-height: 1.3; }
+  .game-genre {
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(124,108,252,0.1);
+    border-radius: 8px;
+    padding: 2px 8px;
+    display: inline-block;
+  }
+
+  /* ── LOADER ── */
+  .loader {
+    position: absolute;
+    inset: 0;
+    background: var(--bg2);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    z-index: 50;
+  }
+  .loader.show { display: flex; }
+  .loader-ring {
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-right-color: var(--pink);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-label { font-size: 11px; color: var(--text3); letter-spacing: 2px; }
+
+  /* ── STATUS BAR ── */
+  .statusbar {
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    padding: 4px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .status-secure { color: var(--green); }
+  .status-mid { color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+  .status-private { color: var(--pink); }
+
+  /* Scanline effect overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">ARCADE<span>NET</span></div>
+    <div class="nav-controls">
+      <button class="nav-btn" title="Back" onclick="navBack()">&#8592;</button>
+      <button class="nav-btn" title="Forward" onclick="navForward()">&#8594;</button>
+      <button class="nav-btn" title="Reload" onclick="navReload()">&#8635;</button>
+      <button class="nav-btn" title="Home" onclick="navHome()">&#8962;</button>
+    </div>
+    <div class="url-wrap">
+      <span class="lock-icon">&#128274;</span>
+      <input id="url-bar" type="text" placeholder="Enter URL or search Google..." onkeydown="if(event.key==='Enter') navGo()">
+      <button class="go-btn" onclick="navGo()">GO</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs" id="tab-bar">
+    <div class="tab active" id="tab-0" onclick="switchTab(0)">
+      <span class="tab-label" id="tab-lbl-0">🏠 Home</span>
+      <button class="tab-close" onclick="closeTab(event,0)">&#x2715;</button>
+    </div>
+    <button class="new-tab-btn" id="new-tab-btn" onclick="openNewTab()">&#43;</button>
+  </div>
+
+  <!-- BROWSER BODY -->
+  <div class="browser-body" id="browser-body">
+
+    <div class="loader" id="loader">
+      <div class="loader-ring"></div>
+      <div class="loader-label">LOADING...</div>
+    </div>
+
+    <!-- VIEW 0 — Home -->
+    <div class="view active" id="view-0">
+      <div class="home-screen">
+        <div class="home-inner">
+
+          <div class="hero">
+            <div class="hero-title">ARCADE<span>NET</span></div>
+            <div class="hero-sub">// Private Game Browser — No Tracking</div>
+            <div class="search-home">
+              <input id="home-search" type="text" placeholder="Enter URL or search..." onkeydown="if(event.key==='Enter') homeSearch()">
+              <button onclick="homeSearch()">SEARCH</button>
+            </div>
+          </div>
+
+          <div class="quick-sites">
+            <div class="quick-chip" onclick="loadUrl('https://www.coolmathgames.com','Cool Math','🎮')">🎮 Cool Math Games</div>
+            <div class="quick-chip" onclick="loadUrl('https://poki.com','Poki','🕹️')">🕹️ Poki</div>
+            <div class="quick-chip" onclick="loadUrl('https://www.crazygames.com','Crazy Games','🎯')">🎯 Crazy Games</div>
+            <div class="quick-chip" onclick="loadUrl('https://www.miniclip.com','Miniclip','⚡')">⚡ Miniclip</div>
+            <div class="quick-chip" onclick="loadUrl('https://www.kongregate.com','Kongregate','🏆')">🏆 Kongregate</div>
+            <div class="quick-chip" onclick="loadUrl('https://www.addictinggames.com','Addicting Games','🔥')">🔥 Addicting Games</div>
+            <div class="quick-chip" onclick="loadUrl('https://www.friv.com','Friv','🃏')">🃏 Friv</div>
+            <div class="quick-chip" onclick="loadUrl('https://www.y8.com','Y8','👾')">👾 Y8 Games</div>
+            <div class="quick-chip" onclick="loadUrl('https://www.gameflare.com','GameFlare','💥')">💥 GameFlare</div>
+          </div>
+
+          <div class="section-head">
+            <div class="section-label">// Featured Games</div>
+            <div class="section-line"></div>
+          </div>
+          <div class="game-grid">
+            <div class="game-card" onclick="loadUrl('https://www.coolmathgames.com/0-run-3','Run 3','🏃')"><span class="game-icon">🏃</span><div class="game-name">Run 3</div><div class="game-genre">Runner</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.coolmathgames.com/0-slope','Slope','⚪')"><span class="game-icon">⚪</span><div class="game-name">Slope</div><div class="game-genre">Skill</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/1v1-lol','1v1.LOL','🔫')"><span class="game-icon">🔫</span><div class="game-name">1v1.LOL</div><div class="game-genre">Battle</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/narrow-one','Narrow One','🏹')"><span class="game-icon">🏹</span><div class="game-name">Narrow One</div><div class="game-genre">Action</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/krunker','Krunker.io','🎯')"><span class="game-icon">🎯</span><div class="game-name">Krunker.io</div><div class="game-genre">FPS</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/moto-x3m','Moto X3M','🏍️')"><span class="game-icon">🏍️</span><div class="game-name">Moto X3M</div><div class="game-genre">Racing</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/paper-io-2','Paper.io 2','📄')"><span class="game-icon">📄</span><div class="game-name">Paper.io 2</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.coolmathgames.com/0-chess','Chess','♟️')"><span class="game-icon">♟️</span><div class="game-name">Chess</div><div class="game-genre">Strategy</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.coolmathgames.com/0-fireboy-and-watergirl-1-forest-temple','Fireboy & Watergirl','🔥')"><span class="game-icon">🔥</span><div class="game-name">Fireboy & Watergirl</div><div class="game-genre">Puzzle</div></div>
+            <div class="game-card" onclick="loadUrl('https://poki.com/en/g/stickman-hook','Stickman Hook','🕷️')"><span class="game-icon">🕷️</span><div class="game-name">Stickman Hook</div><div class="game-genre">Platformer</div></div>
+            <div class="game-card" onclick="loadUrl('https://poki.com/en/g/basketball-stars','Basketball Stars','🏀')"><span class="game-icon">🏀</span><div class="game-name">Basketball Stars</div><div class="game-genre">Sports</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/venge-io','Venge.io','💀')"><span class="game-icon">💀</span><div class="game-name">Venge.io</div><div class="game-genre">FPS</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/smash-karts','Smash Karts','🏎️')"><span class="game-icon">🏎️</span><div class="game-name">Smash Karts</div><div class="game-genre">Racing</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.crazygames.com/game/gun-mayhem-redux','Gun Mayhem','🔧')"><span class="game-icon">🔧</span><div class="game-name">Gun Mayhem</div><div class="game-genre">Action</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.coolmathgames.com/0-snake','Snake','🐍')"><span class="game-icon">🐍</span><div class="game-name">Snake</div><div class="game-genre">Classic</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.coolmathgames.com/0-tetris','Tetris','🧱')"><span class="game-icon">🧱</span><div class="game-name">Tetris</div><div class="game-genre">Classic</div></div>
+          </div>
+
+          <div class="section-head">
+            <div class="section-label">// IO Games</div>
+            <div class="section-line"></div>
+          </div>
+          <div class="game-grid">
+            <div class="game-card" onclick="loadUrl('https://agar.io','Agar.io','🔵')"><span class="game-icon">🔵</span><div class="game-name">Agar.io</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://slither.io','Slither.io','🐍')"><span class="game-icon">🐍</span><div class="game-name">Slither.io</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://diep.io','Diep.io','🚀')"><span class="game-icon">🚀</span><div class="game-name">Diep.io</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://wormate.io','Wormate.io','🍬')"><span class="game-icon">🍬</span><div class="game-name">Wormate.io</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://moomoo.io','MooMoo.io','🐄')"><span class="game-icon">🐄</span><div class="game-name">MooMoo.io</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://zombs.io','Zombs.io','🧟')"><span class="game-icon">🧟</span><div class="game-name">Zombs.io</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://bonk.io','Bonk.io','💥')"><span class="game-icon">💥</span><div class="game-name">Bonk.io</div><div class="game-genre">IO</div></div>
+            <div class="game-card" onclick="loadUrl('https://skribbl.io','Skribbl.io','🎨')"><span class="game-icon">🎨</span><div class="game-name">Skribbl.io</div><div class="game-genre">IO</div></div>
+          </div>
+
+          <div class="section-head">
+            <div class="section-label">// Unblocked Resources</div>
+            <div class="section-line"></div>
+          </div>
+          <div class="game-grid">
+            <div class="game-card" onclick="loadUrl('https://www.google.com','Google','🔍')"><span class="game-icon">🔍</span><div class="game-name">Google</div><div class="game-genre">Search</div></div>
+            <div class="game-card" onclick="loadUrl('https://duckduckgo.com','DuckDuckGo','🦆')"><span class="game-icon">🦆</span><div class="game-name">DuckDuckGo</div><div class="game-genre">Private Search</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.youtube.com','YouTube','▶️')"><span class="game-icon">▶️</span><div class="game-name">YouTube</div><div class="game-genre">Video</div></div>
+            <div class="game-card" onclick="loadUrl('https://www.wikipedia.org','Wikipedia','📖')"><span class="game-icon">📖</span><div class="game-name">Wikipedia</div><div class="game-genre">Reference</div></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /browser-body -->
+
+  <!-- STATUS BAR -->
+  <div class="statusbar">
+    <span class="status-secure">⬤ PRIVATE MODE</span>
+    <span class="status-mid" id="status-url">arcadenet://home</span>
+    <span class="status-private">NO TRACKING ACTIVE</span>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+  var tabs = [{ id: 0, title: '🏠 Home', url: 'arcadenet://home', isHome: true }];
+  var activeTab = 0;
+  var tabCounter = 1;
+
+  function setUrlBar(url) {
+    document.getElementById('url-bar').value = url === 'arcadenet://home' ? '' : url;
+    var statusEl = document.getElementById('status-url');
+    statusEl.textContent = url.length > 70 ? url.substring(0, 70) + '...' : url;
+  }
+
+  function showLoader(show) {
+    var el = document.getElementById('loader');
+    if (show) el.classList.add('show');
+    else el.classList.remove('show');
+  }
+
+  function updateTabLabel(id, title) {
+    var el = document.getElementById('tab-lbl-' + id);
+    if (el) el.textContent = title.length > 18 ? title.substring(0, 18) + '…' : title;
+  }
+
+  function switchTab(id) {
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    var tabEl = document.getElementById('tab-' + id);
+    if (tabEl) tabEl.classList.add('active');
+
+    document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+    var view = document.getElementById('view-' + id);
+    if (view) view.classList.add('active');
+
+    activeTab = id;
+    var tab = tabs.find(function(t) { return t.id === id; });
+    if (tab) setUrlBar(tab.url);
+  }
+
+  function loadUrl(url, name, icon) {
+    var tab = tabs.find(function(t) { return t.id === activeTab; });
+    if (tab) { tab.url = url; tab.title = icon + ' ' + name; tab.isHome = false; }
+
+    setUrlBar(url);
+    var title = icon + ' ' + (name.length > 14 ? name.substring(0, 14) : name);
+    updateTabLabel(activeTab, title);
+
+    var view = document.getElementById('view-' + activeTab);
+    if (!view) return;
+
+    var homeEl = view.querySelector('.home-screen');
+    if (homeEl) homeEl.style.display = 'none';
+
+    var iframe = view.querySelector('iframe');
+    if (!iframe) {
+      iframe = document.createElement('iframe');
+      iframe.style.cssText = 'flex:1;border:none;width:100%;height:100%;';
+      iframe.setAttribute('allowfullscreen', '');
+      view.appendChild(iframe);
+    }
+
+    showLoader(true);
+    iframe.src = url;
+    var timeout = setTimeout(function() { showLoader(false); }, 4000);
+    iframe.onload = function() { clearTimeout(timeout); showLoader(false); };
+    iframe.onerror = function() { clearTimeout(timeout); showLoader(false); };
+  }
+
+  function navGo() {
+    var val = document.getElementById('url-bar').value.trim();
+    if (!val) return;
+    if (val === 'arcadenet://home') { navHome(); return; }
+    if (!val.startsWith('http://') && !val.startsWith('https://')) {
+      if (val.includes('.') && !val.includes(' ')) val = 'https://' + val;
+      else val = 'https://www.google.com/search?q=' + encodeURIComponent(val);
+    }
+    var host = val.replace(/https?:\/\//, '').split('/')[0];
+    loadUrl(val, host, '🌐');
+  }
+
+  function homeSearch() {
+    var val = document.getElementById('home-search').value.trim();
+    if (!val) return;
+    document.getElementById('url-bar').value = val;
+    navGo();
+  }
+
+  function navHome() {
+    var tab = tabs.find(function(t) { return t.id === activeTab; });
+    if (tab) { tab.url = 'arcadenet://home'; tab.isHome = true; tab.title = '🏠 Home'; }
+    updateTabLabel(activeTab, '🏠 Home');
+    setUrlBar('arcadenet://home');
+    showLoader(false);
+
+    var view = document.getElementById('view-' + activeTab);
+    if (view) {
+      var iframe = view.querySelector('iframe');
+      if (iframe) { iframe.src = 'about:blank'; iframe.style.display = 'none'; iframe.remove(); }
+      var homeEl = view.querySelector('.home-screen');
+      if (homeEl) homeEl.style.display = 'block';
+    }
+  }
+
+  function navBack() {
+    var view = document.getElementById('view-' + activeTab);
+    var iframe = view && view.querySelector('iframe');
+    if (iframe) try { iframe.contentWindow.history.back(); } catch(e) {}
+  }
+
+  function navForward() {
+    var view = document.getElementById('view-' + activeTab);
+    var iframe = view && view.querySelector('iframe');
+    if (iframe) try { iframe.contentWindow.history.forward(); } catch(e) {}
+  }
+
+  function navReload() {
+    var view = document.getElementById('view-' + activeTab);
+    var iframe = view && view.querySelector('iframe');
+    if (iframe && iframe.src && iframe.src !== 'about:blank') {
+      showLoader(true);
+      iframe.src = iframe.src;
+    }
+  }
+
+  function openNewTab() {
+    var id = tabCounter++;
+    tabs.push({ id: id, title: '🏠 New Tab', url: 'arcadenet://home', isHome: true });
+
+    var tabBar = document.getElementById('tab-bar');
+    var newBtn = document.getElementById('new-tab-btn');
+
+    var tabEl = document.createElement('div');
+    tabEl.className = 'tab';
+    tabEl.id = 'tab-' + id;
+    tabEl.innerHTML = '<span class="tab-label" id="tab-lbl-' + id + '">🏠 New Tab</span>' +
+      '<button class="tab-close" onclick="closeTab(event,' + id + ')">&#x2715;</button>';
+    tabEl.onclick = (function(tid) {
+      return function(e) { if (!e.target.classList.contains('tab-close')) switchTab(tid); };
+    })(id);
+    tabBar.insertBefore(tabEl, newBtn);
+
+    var body = document.getElementById('browser-body');
+    var newView = document.createElement('div');
+    newView.className = 'view';
+    newView.id = 'view-' + id;
+
+    // Clone home screen
+    var originalHome = document.querySelector('#view-0 .home-screen');
+    var clonedHome = originalHome.cloneNode(true);
+    newView.appendChild(clonedHome);
+    body.appendChild(newView);
+
+    switchTab(id);
+  }
+
+  function closeTab(event, id) {
+    event.stopPropagation();
+    if (tabs.length <= 1) { navHome(); return; }
+
+    tabs = tabs.filter(function(t) { return t.id !== id; });
+    var tabEl = document.getElementById('tab-' + id);
+    if (tabEl) tabEl.remove();
+    var viewEl = document.getElementById('view-' + id);
+    if (viewEl) viewEl.remove();
+
+    if (activeTab === id) {
+      switchTab(tabs[tabs.length - 1].id);
+    }
+  }
+
+  // Keyboard shortcut: Ctrl+T = new tab
+  document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 't') { e.preventDefault(); openNewTab(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'l') { e.preventDefault(); document.getElementById('url-bar').focus(); document.getElementById('url-bar').select(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'r') { e.preventDefault(); navReload(); }
+  });
+</script>
+</body>
+</html>
